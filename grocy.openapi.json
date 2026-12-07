@@ -3252,6 +3252,38 @@
 						}
 					}
 				}
+			},
+			"delete": {
+				"summary": "Deletes a booking from the stock journal (undoes it first, if not yet undone)",
+				"tags": [
+					"Stock"
+				],
+				"parameters": [
+					{
+						"in": "path",
+						"name": "bookingId",
+						"required": true,
+						"description": "A valid stock booking id",
+						"schema": {
+							"type": "integer"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "The operation was successful"
+					},
+					"400": {
+						"description": "The operation was not successful (possible errors are: Not existing booking, booking has subsequent dependent bookings)",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error400"
+								}
+							}
+						}
+					}
+				}
 			}
 		},
 		"/stock/bookings/{bookingId}/undo": {

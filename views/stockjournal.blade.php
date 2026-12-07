@@ -170,6 +170,14 @@
 							title="{{ $__t('Undo transaction') }}">
 							<i class="fa-solid fa-undo"></i>
 						</a>
+						<a class="btn btn-danger btn-xs delete-stock-booking-button permission-STOCK_EDIT"
+							href="#"
+							data-booking-id="{{ $stockLogEntry->id }}"
+							data-toggle="tooltip"
+							data-placement="left"
+							title="{{ $__t('Delete journal entry') }}">
+							<i class="fa-solid fa-trash"></i>
+						</a>
 						<div class="dropdown d-inline-block">
 							<button class="btn btn-xs btn-light text-secondary"
 								type="button"

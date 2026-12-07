@@ -216,6 +216,7 @@ $app->group('/api', function (RouteCollectorProxy $group)
 	$group->post('/stock/products/by-barcode/{barcode}/open', [StockApiController::class, 'OpenProductByBarcode']);
 	$group->get('/stock/locations/{locationId}/entries', [StockApiController::class, 'LocationStockEntries']);
 	$group->get('/stock/bookings/{bookingId}', [StockApiController::class, 'StockBooking']);
+	$group->delete('/stock/bookings/{bookingId}', [StockApiController::class, 'DeleteBooking']);
 	$group->post('/stock/bookings/{bookingId}/undo', [StockApiController::class, 'UndoBooking']);
 	$group->get('/stock/transactions/{transactionId}', [StockApiController::class, 'StockTransactions']);
 	$group->post('/stock/transactions/{transactionId}/undo', [StockApiController::class, 'UndoTransaction']);

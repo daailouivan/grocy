@@ -892,6 +892,21 @@ class StockApiController extends BaseApiController
 		}
 	}
 
+	public function DeleteBooking(Request $request, Response $response, array $args)
+	{
+		User::CheckPermission($request, User::PERMISSION_STOCK_EDIT);
+
+		try
+		{
+			StockService::GetInstance()->DeleteBooking($args['bookingId']);
+			return $this->EmptyApiResponse($response);
+		}
+		catch (\Exception $ex)
+		{
+			return $this->GenericErrorResponse($response, $ex->getMessage());
+		}
+	}
+
 	public function UndoTransaction(Request $request, Response $response, array $args)
 	{
 		User::CheckPermission($request, User::PERMISSION_STOCK_EDIT);

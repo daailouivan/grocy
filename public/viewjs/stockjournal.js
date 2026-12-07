@@ -134,6 +134,52 @@ $(document).on('click', '.undo-stock-booking-button', function (e)
 	);
 });
 
+$(document).on('click', '.delete-stock-booking-button', function (e)
+{
+	e.preventDefault();
+
+	var button = $(e.currentTarget);
+	if (button.hasClass("disabled"))
+	{
+		return;
+	}
+
+	var bookingId = button.attr('data-booking-id');
+
+	bootbox.confirm({
+		message: __t('Are you sure you want to delete this stock journal entry? If it is not undone yet, it will be undone first, so stock stays consistent. Correlated entries (for example both sides of a transfer) are deleted together.'),
+		closeButton: false,
+		buttons: {
+			confirm: {
+				label: __t('Yes'),
+				className: 'btn-success'
+			},
+			cancel: {
+				label: __t('No'),
+				className: 'btn-danger'
+			}
+		},
+		callback: function (result)
+		{
+			if (result === true)
+			{
+				Grocy.Api.Delete('stock/bookings/' + bookingId.toString(), {},
+					function (result)
+					{
+						toastr.success(__t("Journal entry successfully deleted"));
+						window.location.reload();
+					},
+					function (xhr)
+					{
+						console.error(xhr);
+						toastr.error(__t(JSON.parse(xhr.response).error_message));
+					}
+				);
+			}
+		}
+	});
+});
+
 $(document).on('click', '.product-grocycode-label-print', function (e)
 {
 	e.preventDefault();

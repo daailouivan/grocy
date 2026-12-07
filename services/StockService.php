@@ -1683,6 +1683,70 @@ class StockService extends BaseService
 		}
 	}
 
+	public function DeleteBooking($bookingId)
+	{
+		$logRow = $this->DB->stock_log()->where('id = :1', $bookingId)->fetch();
+		if ($logRow == null)
+		{
+			throw new \Exception('Booking does not exist');
+		}
+
+		// Correlated bookings (e.g. the two sides of a transfer, or the old/new pair of a stock entry edit)
+		// are undone together by UndoBooking, so they are also deleted together.
+		// Bookings that only share a transaction_id are treated individually, like the undo endpoint for a booking does.
+		if (!empty($logRow->correlation_id))
+		{
+			$bookingRows = $this->DB->stock_log()->where('correlation_id = :1', $logRow->correlation_id)->fetchAll();
+		}
+		else
+		{
+			$bookingRows = [$logRow];
+		}
+
+		$pdo = DatabaseService::GetInstance()->GetDbConnectionRaw();
+		$pdo->beginTransaction();
+		try
+		{
+			// Undo not yet undone bookings first (reusing the existing undo logic), so stock stays consistent
+			foreach ($bookingRows as $bookingRow)
+			{
+				// Re-read the undone flag, since undoing one correlated booking also undoes the others of its correlation group
+				$currentRow = $this->DB->stock_log()->where('id = :1', $bookingRow->id)->fetch();
+				if ($currentRow != null && $currentRow->undone == 0)
+				{
+					$this->UndoBooking($bookingRow->id);
+				}
+			}
+
+			$bookingIds = [];
+			$cacheProductIds = [];
+			foreach ($bookingRows as $bookingRow)
+			{
+				$bookingIds[] = intval($bookingRow->id);
+				$cacheProductIds[] = intval($bookingRow->product_id);
+				// The stock_log_DEL trigger deletes the price caches WHERE product_id = OLD.id, so refresh those products too
+				$cacheProductIds[] = intval($bookingRow->id);
+			}
+
+			$this->DB->stock_log()->where('id IN (' . implode(',', $bookingIds) . ')')->delete();
+
+			// Refresh the cached average price / last purchased values of the affected products
+			foreach (array_unique($cacheProductIds) as $productId)
+			{
+				DatabaseService::GetInstance()->ExecuteDbStatement('DELETE FROM cache__products_average_price WHERE product_id = ' . $productId);
+				DatabaseService::GetInstance()->ExecuteDbStatement('INSERT OR REPLACE INTO cache__products_average_price (product_id, price) SELECT product_id, price FROM products_average_price WHERE product_id = ' . $productId);
+				DatabaseService::GetInstance()->ExecuteDbStatement('DELETE FROM cache__products_last_purchased WHERE product_id = ' . $productId);
+				DatabaseService::GetInstance()->ExecuteDbStatement('INSERT OR REPLACE INTO cache__products_last_purchased (product_id, amount, best_before_date, purchased_date, price, location_id, shopping_location_id) SELECT product_id, amount, best_before_date, purchased_date, price, location_id, shopping_location_id FROM products_last_purchased WHERE product_id = ' . $productId);
+			}
+		}
+		catch (\Exception $ex)
+		{
+			$pdo->rollback();
+			throw $ex;
+		}
+		$pdo->commit();
+	}
+
 	public function MergeProducts(int $productIdToKeep, int $productIdToRemove)
 	{
 		if (!$this->ProductExists($productIdToKeep))
